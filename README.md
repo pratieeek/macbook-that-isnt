@@ -65,3 +65,4 @@ WhiteSur theme by vinceliuice, Dynamic Island by bjagetic, macOS Dock by vinnyth
 
 ## License
 MIT — see [LICENSE](LICENSE). Security notes: [SECURITY.md](SECURITY.md). Every script is short and readable; read before running.
+- Dynamic Island device notifications: USB/mouse/keyboard connect/remove toasts
