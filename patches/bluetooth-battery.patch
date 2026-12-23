@@ -1,0 +1,4 @@
+In dynamic-island sources/bluetooth.js, before computing `battery`, wait for the
+device to report its battery percentage (it arrives after the connect event):
+import GLib, then if connected and battery_percentage is not > 0, retry once
+after 2500ms via GLib.timeout_add. See README.
