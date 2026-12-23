@@ -23,6 +23,9 @@ def status():
       "kernel": run("uname -r"), "hostname": run("hostname"),
       "os": run("grep PRETTY_NAME /etc/os-release | cut -d= -f2 | tr -d '\"'"),
       "cpu": run("grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs"),
+      "batt_detail": run("upower -i $(upower -e | grep BAT) | grep -E 'state:|energy:|energy-full:|energy-full-design:|voltage:' | tr -s ' '"),
+      "ip": run("ip -brief addr show wlo1 | awk '{print $3}'"),
+      "gateway": run("ip route | awk '/default/{print $3}'"),
     }
 PAGE = r"""<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
 <title>Mac Settings</title><style>
@@ -31,7 +34,7 @@ PAGE = r"""<!doctype html><html><head><meta charset=utf-8><meta name=viewport co
 #side h1{font-size:26px;margin:6px 10px 16px}
 .cat{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;cursor:pointer}
 .cat:hover,.cat.sel{background:#2c2c2e}.ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:17px}
-#main{flex:1;padding:28px;max-width:760px}#main h2{font-size:30px;margin:0 0 18px}
+#main{flex:1;padding:28px;max-width:760px;animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}#main h2{font-size:30px;margin:0 0 18px}
 .card{background:#1c1c1e;border-radius:16px;padding:6px 18px;margin:14px 0}
 .row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #2c2c2e}
 .row:last-child{border:0}small{color:#98989f;text-align:right}
@@ -40,7 +43,7 @@ PAGE = r"""<!doctype html><html><head><meta charset=utf-8><meta name=viewport co
 .tgl.on:after{left:22px}
 @media(max-width:700px){#side{width:86px}#side h1,.cat span{display:none}}
 </style></head><body>
-<div id=side><h1>Settings</h1><div id=cats></div></div>
+<div id=side><h1>Settings</h1><input id=q placeholder="Search" oninput="filterCats(this.value)" style="width:100%;padding:9px 12px;border-radius:10px;border:0;background:#2c2c2e;color:#fff;margin-bottom:12px"><div id=cats></div></div>
 <div id=main><h2 id=title>General</h2><div id=body>Loading…</div></div>
 <script>
 let S={};
@@ -51,9 +54,10 @@ const CATS=[
  ['ℹ️','#0a84ff','About',()=>`<div class=card>${row('Model','MacBook-that-isnt')}${row('Chip',S.cpu)}${row('Memory',S.ram)}${row('Storage',S.disk)}</div>`],
  ['🔄','#ff453a','Software Update',()=>`<div class=card>${row('Daily check 9 AM',yn(S.update_timer,'jeeves-update.timer'))}${row('Updates waiting',S.updates||'0')}</div>`],
  ['🏝️','#bf5af2','Dynamic Island',()=>`<div class=card>${row('Position',S.island_position)}${row('Notifications mirror',yn(S.notify,'jeeves-notify'))}${row('Weather hourly',yn(S.weather_timer,'jeeves-weather.timer'))}${row('Morning briefing',yn(S.briefing_timer,'jeeves-briefing.timer'))}${row('Presence welcome/goodbye',yn(S.presence,'jeeves-presence'))}</div>`],
- ['📶','#0a84ff','Wi-Fi',()=>`<div class=card>${row('Network',S.wifi)}${row('Weather',S.weather+' Ballia')}</div>`],
- ['🔊','#ff9f0a','Sound',()=>`<div class=card>${row('Output volume',S.volume)}</div>`],
- ['🔋','#30d158','Battery',()=>`<div class=card>${row('Charge / health',S.battery.replace(/\n/g,' · '))}</div>`],
+ ['📶','#0a84ff','Wi-Fi',()=>`<div class=card>${row('Network',S.wifi)}${row('IP address',S.ip)}${row('Router',S.gateway)}${row('Weather',S.weather+' Ballia')}</div><div class=card>${row('Presence welcome/goodbye',yn(S.presence,'jeeves-presence'))}</div>`],
+ ['🔊','#ff9f0a','Sound',()=>`<div class=card>${row('Output volume',S.volume)}<div class=row><span>Volume</span><input type=range min=0 max=100 value=50 onchange="fetch('/set?vol='+this.value,{method:'POST'}).then(load)" style='width:220px;accent-color:#30d158'></div></div>`],
+ ['🖼️','#ff6482','Wallpaper',()=>`<div class=card><div class=row><span>4K Glow</span><button onclick="fetch('/set?wall=4k',{method:'POST'}).then(load)" style='background:#0a84ff;color:#fff;border:0;border-radius:8px;padding:7px 16px;cursor:pointer'>Apply</button></div><div class=row><span>Violet Glow</span><button onclick="fetch('/set?wall=violet',{method:'POST'}).then(load)" style='background:#0a84ff;color:#fff;border:0;border-radius:8px;padding:7px 16px;cursor:pointer'>Apply</button></div></div>`],
+ ['🔋','#30d158','Battery',()=>`<div class=card>${row('Charge / health',S.battery.replace(/\n/g,' · '))}<div class=row><span>Health bar</span><div style='width:220px;height:12px;background:#2c2c2e;border-radius:6px;overflow:hidden'><div style='width:79%;height:100%;background:#30d158'></div></div></div>${S.batt_detail.split('\n').map(l=>row(l.split(':')[0].trim(),l.split(':').slice(1).join(':').trim())).join('')}</div><div class=card>${row('Optimised charging','On (5-min idle lock)')}${row('Low Power Mode','earlyoom guard active')}</div>`],
  ['💾','#64d2ff','Time Machine',()=>`<div class=card>${row('Backup size',S.backup_size)}${row('Schedule','Daily, 30 days kept')}</div>`],
  ['🖥️','#5e5ce6','System',()=>`<div class=card>${row('RAM',S.ram)}${row('Disk',S.disk)}${row('Dashboard',S.dashboard?'On':'Off')}</div>`],
 ];
@@ -64,13 +68,24 @@ function render(){
  document.getElementById('body').innerHTML=CATS[cur][3]();
 }
 function load(){fetch('/status').then(r=>r.json()).then(s=>{S=s;render()})}
-load();
+function filterCats(q){q=q.toLowerCase();document.querySelectorAll('.cat').forEach((el,i)=>{el.style.display=CATS[i][2].toLowerCase().includes(q)?'flex':'none'})}
+load(); setInterval(load,30000);
 </script></body></html>"""
 class H(BaseHTTPRequestHandler):
     def do_POST(self):
         from urllib.parse import urlparse, parse_qs
         svc_name = parse_qs(urlparse(self.path).query).get("svc",[""])[0]
         allowed={"jeeves-weather.timer","jeeves-briefing.timer","jeeves-update.timer","jeeves-presence","jeeves-notify"}
+        vol = parse_qs(urlparse(self.path).query).get("vol",[""])[0]
+        if vol.isdigit() and 0 <= int(vol) <= 100:
+            run(f"wpctl set-volume @DEFAULT_AUDIO_SINK@ {int(vol)/100:.2f}")
+        wall = parse_qs(urlparse(self.path).query).get("wall",[""])[0]
+        walls = {"4k":"jeeves-wallpaper-4k.jpg","violet":"jeeves-wallpaper.png"}
+        if wall in walls:
+            f = f"file:///home/prateek/Pictures/{walls[wall]}"
+            run(f"gsettings set org.gnome.desktop.background picture-uri '{f}'")
+            run(f"gsettings set org.gnome.desktop.background picture-uri-dark '{f}'")
+            run(f"gsettings set org.gnome.desktop.screensaver picture-uri '{f}'")
         if svc_name in allowed:
             on = svc(svc_name)
             if svc_name.endswith(".timer"):
