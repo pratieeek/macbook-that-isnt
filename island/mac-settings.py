@@ -1,65 +1,91 @@
 #!/usr/bin/env python3
-"""Mac Settings — iOS-style settings for MacBook-that-isnt. Tailscale/LAN only."""
+"""Mac Settings — iOS-style categories. Tailscale/LAN only."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import subprocess, json, os
-HOME = os.path.expanduser("~")
 def run(cmd):
     try: return subprocess.check_output(cmd, shell=True, text=True, timeout=15).strip()
     except Exception: return ""
-def svc_active(name):
-    return run(f"systemctl --user is-active {name} 2>/dev/null") == "active"
+def svc(name): return run(f"systemctl --user is-active {name} 2>/dev/null")=="active"
 def status():
-    batt = run("upower -i $(upower -e | grep BAT) | grep -E 'percentage|capacity' | tr -s ' '")
     return {
-        "battery": batt,
-        "weather_timer": svc_active("jeeves-weather.timer"),
-        "briefing_timer": svc_active("jeeves-briefing.timer"),
-        "update_timer": svc_active("jeeves-update.timer"),
-        "presence": svc_active("jeeves-presence"),
-        "notify": svc_active("jeeves-notify"),
-        "dashboard": svc_active("jeeves-dashboard"),
-        "ram": run("free -h | awk 'NR==2{print $3\" / \"$2}'"),
-        "uptime": run("uptime -p"),
-        "updates": run("apt list --upgradable 2>/dev/null | grep -c upgradable"),
-        "backup_size": run("du -sh ~/Backups 2>/dev/null | cut -f1"),
-        "island_position": run("dconf read /org/gnome/shell/extensions/dynamic-island/position"),
+      "battery": run("upower -i $(upower -e | grep BAT) | grep -E 'percentage|capacity' | tr -s ' '"),
+      "weather_timer": svc("jeeves-weather.timer"), "briefing_timer": svc("jeeves-briefing.timer"),
+      "update_timer": svc("jeeves-update.timer"), "presence": svc("jeeves-presence"),
+      "notify": svc("jeeves-notify"), "dashboard": svc("jeeves-dashboard"),
+      "ram": run("free -h | awk 'NR==2{print $3\" / \"$2}'"), "uptime": run("uptime -p"),
+      "updates": run("apt list --upgradable 2>/dev/null | grep -c upgradable"),
+      "backup_size": run("du -sh ~/Backups 2>/dev/null | cut -f1"),
+      "island_position": run("dconf read /org/gnome/shell/extensions/dynamic-island/position"),
+      "wifi": run("nmcli -t -f active,ssid,signal dev wifi 2>/dev/null | grep yes"),
+      "volume": run("wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null"),
+      "disk": run("df -h / | awk 'NR==2{print $3\" / \"$2\" (\"$5\" used)\"}'"),
+      "weather": run("curl -s 'https://wttr.in/Ballia?format=%t+%C' --max-time 10"),
+      "kernel": run("uname -r"), "hostname": run("hostname"),
+      "os": run("grep PRETTY_NAME /etc/os-release | cut -d= -f2 | tr -d '\"'"),
+      "cpu": run("grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs"),
     }
-PAGE = """<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
+PAGE = r"""<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>
 <title>Mac Settings</title><style>
-body{font-family:Inter,system-ui,sans-serif;background:#0b0b14;color:#eee;margin:0;padding:24px}
-h1{font-size:28px} .card{background:rgba(255,255,255,.06);border:1px solid rgba(168,85,247,.35);border-radius:18px;padding:16px 20px;margin:12px 0}
-.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.row:last-child{border:0} .on{color:#4ade80}.off{color:#f87171} small{color:#aaa}
-</style></head><body><h1>⚙️ Mac Settings</h1><div id=app>Loading…</div>
+*{box-sizing:border-box}body{font-family:-apple-system,Inter,system-ui,sans-serif;background:#000;color:#fff;margin:0;display:flex;min-height:100vh}
+#side{width:300px;background:#1c1c1e;padding:20px 12px;border-right:1px solid #333}
+#side h1{font-size:26px;margin:6px 10px 16px}
+.cat{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;cursor:pointer}
+.cat:hover,.cat.sel{background:#2c2c2e}.ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:17px}
+#main{flex:1;padding:28px;max-width:760px}#main h2{font-size:30px;margin:0 0 18px}
+.card{background:#1c1c1e;border-radius:16px;padding:6px 18px;margin:14px 0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #2c2c2e}
+.row:last-child{border:0}small{color:#98989f;text-align:right}
+.tgl{width:52px;height:32px;border-radius:999px;border:0;cursor:pointer;position:relative;background:#39393d;transition:.2s}
+.tgl.on{background:#30d158}.tgl:after{content:'';position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;transition:.2s}
+.tgl.on:after{left:22px}
+@media(max-width:700px){#side{width:86px}#side h1,.cat span{display:none}}
+</style></head><body>
+<div id=side><h1>Settings</h1><div id=cats></div></div>
+<div id=main><h2 id=title>General</h2><div id=body>Loading…</div></div>
 <script>
-fetch('/status').then(r=>r.json()).then(s=>{
- const yn=v=>v?'<span class=on>On</span>':'<span class=off>Off</span>';
- document.getElementById('app').innerHTML=`
- <div class=card><b>🔋 Battery</b><div class=row><span>Health / charge</span><small>${s.battery}</small></div></div>
- <div class=card><b>🏝️ Dynamic Island</b>
- <div class=row><span>Position</span><small>${s.island_position}</small></div>
- <div class=row><span>Notifications mirror</span>${yn(s.notify)}</div>
- <div class=row><span>Weather (hourly)</span>${yn(s.weather_timer)}</div>
- <div class=row><span>Morning briefing 8 AM</span>${yn(s.briefing_timer)}</div>
- <div class=row><span>Presence welcome/goodbye</span>${yn(s.presence)}</div></div>
- <div class=card><b>🔄 Software Update</b>
- <div class=row><span>Daily check 9 AM</span>${yn(s.update_timer)}</div>
- <div class=row><span>Updates waiting</span><small>${s.updates}</small></div></div>
- <div class=card><b>💾 Time Machine</b><div class=row><span>Backup size</span><small>${s.backup_size}</small></div></div>
- <div class=card><b>🖥️ System</b>
- <div class=row><span>RAM</span><small>${s.ram}</small></div>
- <div class=row><span>Uptime</span><small>${s.uptime}</small></div>
- <div class=row><span>Dashboard</span>${yn(s.dashboard)}</div></div>`;
-});
+let S={};
+const yn=(v,svc)=>`<button class="tgl ${v?'on':''}" onclick="fetch('/toggle?svc=${svc}',{method:'POST'}).then(load)"></button>`;
+const row=(a,b)=>`<div class=row><span>${a}</span><small>${b}</small></div>`;
+const CATS=[
+ ['⚙️','#8e8e93','General',()=>`<div class=card>${row('Name',S.hostname)}${row('OS',S.os)}${row('Kernel',S.kernel)}${row('Uptime',S.uptime)}</div>`],
+ ['ℹ️','#0a84ff','About',()=>`<div class=card>${row('Model','MacBook-that-isnt')}${row('Chip',S.cpu)}${row('Memory',S.ram)}${row('Storage',S.disk)}</div>`],
+ ['🔄','#ff453a','Software Update',()=>`<div class=card>${row('Daily check 9 AM',yn(S.update_timer,'jeeves-update.timer'))}${row('Updates waiting',S.updates||'0')}</div>`],
+ ['🏝️','#bf5af2','Dynamic Island',()=>`<div class=card>${row('Position',S.island_position)}${row('Notifications mirror',yn(S.notify,'jeeves-notify'))}${row('Weather hourly',yn(S.weather_timer,'jeeves-weather.timer'))}${row('Morning briefing',yn(S.briefing_timer,'jeeves-briefing.timer'))}${row('Presence welcome/goodbye',yn(S.presence,'jeeves-presence'))}</div>`],
+ ['📶','#0a84ff','Wi-Fi',()=>`<div class=card>${row('Network',S.wifi)}${row('Weather',S.weather+' Ballia')}</div>`],
+ ['🔊','#ff9f0a','Sound',()=>`<div class=card>${row('Output volume',S.volume)}</div>`],
+ ['🔋','#30d158','Battery',()=>`<div class=card>${row('Charge / health',S.battery.replace(/\n/g,' · '))}</div>`],
+ ['💾','#64d2ff','Time Machine',()=>`<div class=card>${row('Backup size',S.backup_size)}${row('Schedule','Daily, 30 days kept')}</div>`],
+ ['🖥️','#5e5ce6','System',()=>`<div class=card>${row('RAM',S.ram)}${row('Disk',S.disk)}${row('Dashboard',S.dashboard?'On':'Off')}</div>`],
+];
+let cur=0;
+function render(){
+ document.getElementById('cats').innerHTML=CATS.map((c,i)=>`<div class="cat ${i==cur?'sel':''}" onclick="cur=${i};render()"><div class=ico style="background:${c[1]}">${c[0]}</div><span>${c[2]}</span></div>`).join('');
+ document.getElementById('title').textContent=CATS[cur][2];
+ document.getElementById('body').innerHTML=CATS[cur][3]();
+}
+function load(){fetch('/status').then(r=>r.json()).then(s=>{S=s;render()})}
+load();
 </script></body></html>"""
 class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        from urllib.parse import urlparse, parse_qs
+        svc_name = parse_qs(urlparse(self.path).query).get("svc",[""])[0]
+        allowed={"jeeves-weather.timer","jeeves-briefing.timer","jeeves-update.timer","jeeves-presence","jeeves-notify"}
+        if svc_name in allowed:
+            on = svc(svc_name)
+            if svc_name.endswith(".timer"):
+                run(f"systemctl --user {'disable --now' if on else 'enable --now'} {svc_name}")
+            else:
+                run(f"systemctl --user {'stop' if on else 'start'} {svc_name}")
+        body=json.dumps(status()).encode()
+        self.send_response(200);self.send_header("Content-Type","application/json")
+        self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
     def do_GET(self):
-        if self.path == "/status":
-            body = json.dumps(status()).encode(); ct = "application/json"
+        if self.path=="/status":
+            body=json.dumps(status()).encode();ct="application/json"
         else:
-            body = PAGE.encode(); ct = "text/html"
-        self.send_response(200); self.send_header("Content-Type", ct)
-        self.send_header("Content-Length", str(len(body))); self.end_headers()
-        self.wfile.write(body)
-    def log_message(self, *a): pass
-HTTPServer(("127.0.0.1", 8766), H).serve_forever()
+            body=PAGE.encode();ct="text/html"
+        self.send_response(200);self.send_header("Content-Type",ct)
+        self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
+    def log_message(self,*a):pass
+HTTPServer(("127.0.0.1",8766),H).serve_forever()
