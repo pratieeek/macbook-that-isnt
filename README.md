@@ -1,5 +1,7 @@
 # MacBook-that-isn't 🍎
 
+![License: MIT](https://img.shields.io/badge/License-MIT-violet.svg) ![GNOME 46](https://img.shields.io/badge/GNOME-46-blue.svg) ![Wayland](https://img.shields.io/badge/Wayland-ready-green.svg)
+
 Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style machine — fast, secure, and fun. Built with an AI assistant (Jeeves, via Muse) in one morning.
 
 ## Screenshots
@@ -27,6 +29,7 @@ Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style 
   - **AI assistant source** — shows listening/thinking/reply states (`island/jeeves.js`)
   - **Notification mirror** — every system notification pops in the island (`island/jeeves-notify.py`)
   - **Weather** — hourly toast (`island/jeeves-weather.sh`)
+  - **Morning briefing** — daily 8 AM date + weather toast (`island/jeeves-briefing.sh`)
   - **Presence** — "Welcome home" / "Goodbye, be safe" when your phone joins/leaves Wi-Fi (`island/jeeves-presence.py`)
 
 ### Mac behaviours
