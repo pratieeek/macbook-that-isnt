@@ -2,6 +2,12 @@
 
 Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style machine — fast, secure, and fun. Built with an AI assistant (Jeeves, via Muse) in one morning.
 
+## Screenshots
+
+![Top bar with Dynamic Island](screenshots/topbar-island.png)
+
+*Apple logo, glass Dynamic Island with music, date/time and battery — Mac menu bar style.*
+
 ## The transformation
 
 ### Look
