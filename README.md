@@ -51,3 +51,6 @@ Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style 
 
 ## Credits
 WhiteSur theme by vinceliuice, Dynamic Island by bjagetic, macOS Dock by vinnytherobot, Blur My Shell, Logo Menu, Just Perfection, and the GNOME community.
+
+## License
+MIT — see [LICENSE](LICENSE). Security notes: [SECURITY.md](SECURITY.md). Every script is short and readable; read before running.
