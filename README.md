@@ -29,6 +29,7 @@ Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style 
   - **AI assistant source** — shows listening/thinking/reply states (`island/jeeves.js`)
   - **Notification mirror** — every system notification pops in the island (`island/jeeves-notify.py`)
   - **Weather** — hourly toast (`island/jeeves-weather.sh`)
+  - **Software Update** — daily check for system/security updates + new releases (`island/jeeves-update-check.sh`)
   - **Morning briefing** — daily 8 AM date + weather toast (`island/jeeves-briefing.sh`)
   - **Presence** — "Welcome home" / "Goodbye, be safe" when your phone joins/leaves Wi-Fi (`island/jeeves-presence.py`)
 
