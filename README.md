@@ -21,6 +21,7 @@ Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style 
 
 ### Dock & Island
 - **macOS Dock** extension — magnification, bounce on launch, blur, auto-hide, running indicators
+- **Liquid Glass v2.0** — dock/topbar/island/control-center/menus/windows (`liquid-glass/`)
 - **Dynamic Island** extension, enhanced:
   - Bigger spinning album art with accent ring, wave visualiser
   - Lives in the top bar so it never covers browser tabs

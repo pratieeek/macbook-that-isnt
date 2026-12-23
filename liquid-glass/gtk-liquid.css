@@ -1,0 +1,5 @@
+/* Liquid Glass windows - safe accents */
+window { border-radius: 16px; }
+headerbar { background-image: linear-gradient(to bottom, rgba(255,255,255,0.18), rgba(30,30,40,0.55)); border-bottom: 1px solid rgba(255,255,255,0.25); }
+button { border-radius: 12px; }
+entry, textview { border-radius: 12px; }
