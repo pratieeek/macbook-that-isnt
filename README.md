@@ -33,6 +33,10 @@ Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style 
   - **Morning briefing** — daily 8 AM date + weather toast (`island/jeeves-briefing.sh`)
   - **Presence** — "Welcome home" / "Goodbye, be safe" when your phone joins/leaves Wi-Fi (`island/jeeves-presence.py`)
 
+### Mac Settings app
+- iOS-style settings page (`island/mac-settings.py`): battery health, island features, software update, Time Machine, system — live status cards.
+- Boot chime generator (`island/boot-chime.py`) — Mac-style startup sound at login.
+
 ### Mac behaviours
 - Spotlight-style launcher (Ulauncher, Ctrl+Space)
 - Quick Look file previews (Sushi, Space in Files)
