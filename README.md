@@ -25,6 +25,7 @@ Turning an old Linux laptop (Zorin OS / GNOME 46, Wayland) into a MacBook-style 
   - Bigger spinning album art with accent ring, wave visualiser
   - Lives in the top bar so it never covers browser tabs
   - **Bluetooth battery fix** — waits for buds to report battery before toasting (`patches/bluetooth-battery.patch`)
+  - **Click to open app** — click expanded island to focus Brave/YouTube/Spotify (`patches/click-to-open-app.patch`)
   - **Glass look** — semi-transparent, violet border, soft shadow (`patches/glass-island.patch`)
   - **AI assistant source** — shows listening/thinking/reply states (`island/jeeves.js`)
   - **Notification mirror** — every system notification pops in the island (`island/jeeves-notify.py`)

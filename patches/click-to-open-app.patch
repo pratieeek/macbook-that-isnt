@@ -1,0 +1,4 @@
+Dynamic Island click-to-open-app (2026-12-23, verified by Prateek)
+- sources/media.js: sourceOf() also returns app object; fallback lookup Brave (brave-origin.desktop) / Spotify (com.spotify.Client.desktop) when MPRIS Identity has no DesktopEntry.
+- island.js: store _sourceApp in setPlayer(); second click (expanded) activates app window via app.get_windows()[0].activate() else app.activate(), fallback player.raise(). MPRIS Raise alone is ignored by browsers.
+Requires log out/in on Wayland.
