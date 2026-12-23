@@ -12,6 +12,7 @@ please read before running, as with any installer.
 - `island/jeeves-notify.py` — listens on your local D-Bus session for
   notification summaries and writes them to `~/.jeeves-state`. Local only,
   nothing leaves your machine.
+- `island/jeeves-presence.py` — checks ARP table for your phone IP locally. No network beyond a LAN ping.
 - `island/jeeves-weather.sh` — fetches weather for a city you set from
   wttr.in over HTTPS. That is the only network call in the project.
 - `wallpaper.py` — generates an image locally. No network.

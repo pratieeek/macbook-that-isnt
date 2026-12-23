@@ -34,6 +34,7 @@ Sets traffic lights, fonts, generates + applies the 4K wallpaper, copies island 
   Write `listening|msg`, `thinking|msg`, `reply|msg` to `~/.jeeves-state` to toast.
 - Notifications: run `jeeves-notify.py` as a systemd user service.
 - Weather: set CITY in `jeeves-weather.sh`, run hourly via systemd timer.
+- Presence: set your phone IP in `jeeves-presence.py`, run as systemd user service.
 - Glass look + Bluetooth battery fix: see `patches/`.
 
 ## 5. Siri hotkey
